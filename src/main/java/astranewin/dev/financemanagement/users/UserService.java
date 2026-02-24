@@ -29,8 +29,11 @@ public class UserService {
                 mapping.toEntity(domainUser)
         );
 
-        User domain = mapping.toDomain(userEntity);
-        return mapping.toUpdateResponse(userEntity.getId(), domain);
+        return new UpdateUserResponse(
+                userEntity.getId(),
+                userEntity.getUsername(),
+                userEntity.getEmail()
+        );
     }
 
     public UserResponse findById(Long id) {
@@ -57,7 +60,6 @@ public class UserService {
         userEntity.setEmail(saveUserRequest.email());
         UserEntity updatedEntity = repository.save(userEntity);
 
-        User user = mapping.toDomain(updatedEntity);
-        return mapping.toUpdateResponse(id, user);
+        return new UpdateUserResponse(id, updatedEntity.getUsername(), updatedEntity.getEmail());
     }
 }
