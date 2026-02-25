@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -21,7 +22,8 @@ public class TransactionEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
     @Enumerated(EnumType.STRING)
     private TransactionType type;
     private LocalDateTime time;
@@ -30,11 +32,11 @@ public class TransactionEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    private UserEntity userEntity;
+    private UserEntity user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id")
-    private CategoryEntity categoryEntity;
+    @JoinColumn(name = "category_id", nullable = false)
+    private CategoryEntity category;
 
     @PrePersist
     private void initTime() {

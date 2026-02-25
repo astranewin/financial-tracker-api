@@ -2,20 +2,22 @@ package astranewin.dev.financemanagement.categories;
 
 import astranewin.dev.financemanagement.common.exceptions.DuplicateException;
 import astranewin.dev.financemanagement.common.exceptions.NotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CategoryService {
     private final CategoryRepository repository;
-    private final CategoryMapping mapping;
+    private final CategoryMapper mapper;
 
-    public CategoryService(CategoryRepository repository, CategoryMapping mapping) {
+    public CategoryService(CategoryRepository repository, CategoryMapper mapping) {
         this.repository = repository;
-        this.mapping = mapping;
+        this.mapper = mapping;
     }
 
-    public Category create(String name) {
+    @Transactional
+    public CategoryResponse create(String name) {
         if (repository.existsByName(name)) {
             throw new DuplicateException("Element with provided name is already exists.");
         }
@@ -24,18 +26,19 @@ public class CategoryService {
                 new CategoryEntity(null, name)
         );
 
-        return mapping.toDomain(categoryEntity);
+        return mapper.toResponse(categoryEntity);
     }
 
-    public Category update(Long id, String name) {
+    @Transactional
+    public CategoryResponse update(Long id, String name) {
         CategoryEntity categoryEntity = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Category with provided id is not found."));
 
         categoryEntity.setName(name);
-        categoryEntity = repository.save(categoryEntity);
-        return mapping.toDomain(categoryEntity);
+        return mapper.toResponse(categoryEntity);
     }
 
+    @Transactional
     public void delete(Long id) {
         try {
             repository.deleteById(id);
@@ -44,10 +47,10 @@ public class CategoryService {
         }
     }
 
-    public Category findById(Long id) {
+    public CategoryResponse findById(Long id) {
         CategoryEntity categoryEntity = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Category with provided id is not found."));
 
-        return mapping.toDomain(categoryEntity);
+        return mapper.toResponse(categoryEntity);
     }
 }
