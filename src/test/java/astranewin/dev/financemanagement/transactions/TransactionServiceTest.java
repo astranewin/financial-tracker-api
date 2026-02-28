@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -85,7 +86,7 @@ class TransactionServiceTest {
             when(categoryRepository.findById(request.categoryId())).thenReturn(Optional.of(categoryEntity));
             when(userRepository.findById(request.userId())).thenReturn(Optional.of(userEntity));
 
-            when(mapping.toEntity(any(Transaction.class), any(CategoryEntity.class), any(UserEntity.class)))
+            when(mapping.toEntity(any(CreateTransactionRequest.class), any(CategoryEntity.class), any(UserEntity.class)))
                     .thenReturn(entity);
             when(mapping.toResponse(any(TransactionEntity.class))).thenReturn(response);
 
@@ -244,7 +245,7 @@ class TransactionServiceTest {
             when(mapping.toResponse(any(TransactionEntity.class)))
                     .thenReturn(response);
 
-            List<TransactionResponse> result = underTest.searchByFilters(filter, pageable);
+            Page<TransactionResponse> result = underTest.searchByFilters(filter, pageable);
 
             assertThat(result).containsExactly(response);
             verify(transactionRepository)
@@ -309,7 +310,12 @@ class TransactionServiceTest {
                 ent.setType(req.type());
                 ent.setDescription(req.description());
                 return null;
-            }).when(mapping).updateEntityFromRequest(any(), any());
+            }).when(mapping)
+                    .updateEntityFromRequest(
+                            any(UpdateTransactionRequest.class),
+                            any(TransactionEntity.class),
+                            any(CategoryEntity.class)
+                    );
 
             TransactionResponse result = underTest.update(id, request);
 
@@ -380,6 +386,8 @@ class TransactionServiceTest {
         void shouldCallDeleteById() {
             Long id = 1L;
 
+            when(transactionRepository.existsById(id)).thenReturn(true);
+
             underTest.delete(id);
             verify(transactionRepository).deleteById(id);
         }
@@ -388,8 +396,7 @@ class TransactionServiceTest {
         void shouldThrowIfTransactionNotFoundToDeleteTransaction() {
             Long id = 1L;
 
-            doThrow(new EmptyResultDataAccessException(1))
-                    .when(transactionRepository).deleteById(id);
+            when(transactionRepository.existsById(id)).thenReturn(false);
 
             assertThatThrownBy(() -> underTest.delete(id))
                     .isInstanceOf(NotFoundException.class);

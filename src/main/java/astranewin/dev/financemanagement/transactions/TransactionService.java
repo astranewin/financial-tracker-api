@@ -6,18 +6,13 @@ import astranewin.dev.financemanagement.common.exceptions.NotFoundException;
 import astranewin.dev.financemanagement.users.UserEntity;
 import astranewin.dev.financemanagement.users.UserRepository;
 import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
 public class TransactionService {
-    private static final Logger log = LoggerFactory.getLogger(TransactionService.class);
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
@@ -32,67 +27,74 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse create(CreateTransactionRequest request) {
-        CategoryEntity categoryEntity = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new NotFoundException("Couldn't find the category with provided ID: " + request.categoryId()));
+        CategoryEntity categoryEntity = getCategoryEntity(request.categoryId());
+        UserEntity userEntity = getUserEntity(request.userId());
 
-        UserEntity userEntity = userRepository.findById(request.userId())
-                .orElseThrow(() -> new NotFoundException("Couldn't find the user with provided ID: " + request.userId()));
-
-        Transaction transaction = Transaction.create(request.amount(), request.type(), request.description());
-
-        TransactionEntity entity = mapping.toEntity(transaction, categoryEntity, userEntity);
-        TransactionEntity result = transactionRepository.save(entity);
+        TransactionEntity result = transactionRepository.save(
+                mapping.toEntity(request, categoryEntity, userEntity)
+        );
 
         return mapping.toResponse(result);
     }
 
     public TransactionResponse findById(Long id) {
-        TransactionEntity transactionEntity = transactionRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Couldn't find the transaction with provided ID: " + id));
-
-        return mapping.toResponse(transactionEntity);
+        return mapping.toResponse(getTransactionEntity(id));
     }
 
-    public List<TransactionResponse> searchByFilters(
+    public Page<TransactionResponse> searchByFilters(
             TransactionSearchFilter filter,
             Pageable pageable
         ) {
 
-        Specification<TransactionEntity> spec =
-                Specification.where(TransactionSpecifications.hasFromDate(filter.fromDate()))
-                        .and(TransactionSpecifications.hasToDate(filter.toDate()))
-                        .and(TransactionSpecifications.hasUserId(filter.userId()))
-                        .and(TransactionSpecifications.hasCategoryId(filter.categoryId()))
-                        .and(TransactionSpecifications.hasType(filter.type()))
-                        .and(TransactionSpecifications.hasFromAmount(filter.fromAmount()))
-                        .and(TransactionSpecifications.hasToAmount(filter.toAmount()));
+        if (filter.fromDate() != null && filter.toDate() != null && filter.fromDate().isAfter(filter.toDate()))
+            throw new IllegalStateException("From date can't be after end date");
+
+        Specification<TransactionEntity> spec = buildSpecification(filter);
 
         return transactionRepository.findAll(spec, pageable)
-                .stream()
-                .map(mapping::toResponse)
-                .toList();
+                .map(mapping::toResponse);
     }
 
     @Transactional
     public TransactionResponse update(Long id, UpdateTransactionRequest request) {
-        TransactionEntity transactionEntity = transactionRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Couldn't find the transaction with id = " + id));
+        TransactionEntity transactionEntity = getTransactionEntity(id);
+        CategoryEntity categoryEntity = getCategoryEntity(request.categoryId());
 
-        CategoryEntity categoryEntity = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new NotFoundException("Couldn't find the category with id = " + request.categoryId()));
+        mapping.updateEntityFromRequest(request, transactionEntity, categoryEntity);
 
-        transactionEntity.setCategory(categoryEntity);
-
-        mapping.updateEntityFromRequest(request, transactionEntity);
         return mapping.toResponse(transactionEntity);
     }
 
     @Transactional
     public void delete(Long id) {
-        try {
-            transactionRepository.deleteById(id);
-        } catch (EmptyResultDataAccessException e) {
+        if (!transactionRepository.existsById(id))
             throw new NotFoundException("Couldn't find transaction with id = " + id);
-        }
+
+        transactionRepository.deleteById(id);
+    }
+
+    private Specification<TransactionEntity> buildSpecification(TransactionSearchFilter filter) {
+        return Specification.where(TransactionSpecifications.hasFromDate(filter.fromDate()))
+                .and(TransactionSpecifications.hasToDate(filter.toDate()))
+                .and(TransactionSpecifications.hasUserId(filter.userId()))
+                .and(TransactionSpecifications.hasCategoryId(filter.categoryId()))
+                .and(TransactionSpecifications.hasType(filter.type()))
+                .and(TransactionSpecifications.hasFromAmount(filter.fromAmount()))
+                .and(TransactionSpecifications.hasToAmount(filter.toAmount()));
+    }
+
+    private CategoryEntity getCategoryEntity(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new NotFoundException("Couldn't find the category with provided ID: " + categoryId));
+    }
+
+    private UserEntity getUserEntity(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Couldn't find the user with provided ID: " + userId));
+    }
+
+    private TransactionEntity getTransactionEntity(Long transactionId) {
+        return transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new NotFoundException("Couldn't find the transaction with provided ID: " + transactionId));
     }
 }

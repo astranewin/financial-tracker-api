@@ -2,7 +2,6 @@ package astranewin.dev.financemanagement.users;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,43 +14,32 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UpdateUserResponse> createUser(
+    public UpdateUserResponse createUser(
             @RequestBody @Valid SaveUserRequest saveUserRequest
     ) {
-        UpdateUserResponse newUser = userService.create(saveUserRequest);
-        return ResponseEntity
-                .status(HttpStatus.CREATED) // 201
-                .body(newUser);
+        return userService.create(saveUserRequest);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> findUserById(
+    public UserResponse findUserById(
             @PathVariable Long id
     ) {
-        UserResponse user = userService.findById(id);
-        return ResponseEntity
-                .status(HttpStatus.OK) // 200
-                .body(user);
+        return userService.findById(id);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(
             @PathVariable Long id
     ) {
         userService.delete(id);
-        return ResponseEntity
-                .status(HttpStatus.OK) // 200
-                .build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UpdateUserResponse> updateUser(
+    public UpdateUserResponse updateUser(
             @PathVariable Long id,
             @RequestBody @Valid SaveUserRequest saveUserRequest
     ) {
-        UpdateUserResponse userResponse = userService.update(id, saveUserRequest);
-        return ResponseEntity
-                .status(HttpStatus.OK) // 200
-                .body(userResponse);
+        return userService.update(id, saveUserRequest);
     }
 }

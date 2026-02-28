@@ -12,12 +12,13 @@ public interface TransactionMapping {
     @Mapping(target = "time", ignore = true)
     @Mapping(target = "user", source = "userEntity")
     @Mapping(target = "category", source = "categoryEntity")
-    TransactionEntity toEntity(Transaction transaction,
+    TransactionEntity toEntity(CreateTransactionRequest request,
                                CategoryEntity categoryEntity,
                                UserEntity userEntity);
 
     TransactionResponse toResponse(TransactionEntity transactionEntity);
 
     void updateEntityFromRequest(UpdateTransactionRequest request,
-                                 @MappingTarget TransactionEntity transactionEntity);
+                                 @MappingTarget TransactionEntity transactionEntity,
+                                 CategoryEntity categoryEntity);
 }

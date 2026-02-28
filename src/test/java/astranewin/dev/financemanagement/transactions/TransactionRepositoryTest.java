@@ -50,7 +50,7 @@ class TransactionRepositoryTest {
 
         underTest.deleteAllByUser_Id(1L);
 
-        List<TransactionEntity> remaining = underTest.findAllByUser_Id(1L);
+        List<TransactionEntity> remaining = underTest.findAllByUserId(1L);
 
         assertThat(remaining).isEmpty();
     }

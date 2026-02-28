@@ -94,6 +94,7 @@ class CategoryServiceTest {
     void shouldCallDeleteById() {
         Long id = 1L;
 
+        when(categoryRepository.existsById(id)).thenReturn(true);
         underTest.delete(id);
 
         verify(categoryRepository).deleteById(id);
@@ -103,8 +104,7 @@ class CategoryServiceTest {
     void shouldThrowWhenCategoryNotFoundToDelete() {
         Long id = 1L;
 
-        doThrow(new EmptyResultDataAccessException(1))
-                .when(categoryRepository).deleteById(id);
+        when(categoryRepository.existsById(id)).thenReturn(false);
 
         assertThatThrownBy(() -> underTest.delete(id))
                 .isInstanceOf(NotFoundException.class);

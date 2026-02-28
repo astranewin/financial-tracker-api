@@ -3,7 +3,6 @@ package astranewin.dev.financemanagement.categories;
 import astranewin.dev.financemanagement.common.exceptions.DuplicateException;
 import astranewin.dev.financemanagement.common.exceptions.NotFoundException;
 import jakarta.transaction.Transactional;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,9 +17,8 @@ public class CategoryService {
 
     @Transactional
     public CategoryResponse create(String name) {
-        if (repository.existsByName(name)) {
+        if (repository.existsByName(name))
             throw new DuplicateException("Element with provided name is already exists.");
-        }
 
         CategoryEntity categoryEntity = repository.save(
                 new CategoryEntity(null, name)
@@ -40,11 +38,10 @@ public class CategoryService {
 
     @Transactional
     public void delete(Long id) {
-        try {
-            repository.deleteById(id);
-        } catch (EmptyResultDataAccessException e) {
+        if (!repository.existsById(id))
             throw new NotFoundException("Couldn't find category with id = " + id);
-        }
+
+        repository.deleteById(id);
     }
 
     public CategoryResponse findById(Long id) {

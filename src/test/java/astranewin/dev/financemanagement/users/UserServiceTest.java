@@ -44,11 +44,15 @@ class UserServiceTest {
         );
 
         UserEntity entity = new UserEntity(1L, "alan", "alan@gmail.com");
+        UpdateUserResponse userResponse = new UpdateUserResponse(1L, request.username(), request.email());
 
         when(userRepository.existsByEmail(any())).thenReturn(false);
         when(userRepository.existsByUsername(any())).thenReturn(false);
 
-        when(mapping.toEntity(any(User.class))).thenReturn(entity);
+        when(mapping.toUpdateResponse(any(Long.class), any(String.class), any(String.class)))
+                .thenReturn(userResponse);
+        when(mapping.toEntity(any(SaveUserRequest.class)))
+                .thenReturn(entity);
         when(userRepository.save(any(UserEntity.class))).thenReturn(entity);
 
         UpdateUserResponse response = underTest.create(request);
@@ -94,12 +98,10 @@ class UserServiceTest {
     void shouldReturnUserWithId() {
         Long id = 1L;
         UserEntity entity = new UserEntity(1L, "alan", "alan@gmail.com");
-        User domain = new User(1L, "alan", "alan@gmail.com");
         UserResponse response = new UserResponse(1L, "alan");
 
         when(userRepository.findById(id)).thenReturn(Optional.of(entity));
-        when(mapping.toDomain(entity)).thenReturn(domain);
-        when(mapping.toResponse(domain)).thenReturn(response);
+        when(mapping.toResponse(entity)).thenReturn(response);
 
         UserResponse byId = underTest.findById(id);
 
@@ -130,6 +132,7 @@ class UserServiceTest {
     void shouldCallDeleteById() {
         Long id = 1L;
 
+        when(userRepository.existsById(id)).thenReturn(true);
         underTest.delete(id);
 
         verify(userRepository).deleteById(id);
@@ -140,8 +143,7 @@ class UserServiceTest {
     void shouldThrowWhenUserNotFoundToDelete() {
         Long id = 1L;
 
-        doThrow(new EmptyResultDataAccessException(1))
-                .when(userRepository).deleteById(id);
+        when(userRepository.existsById(id)).thenReturn(false);
 
         assertThatThrownBy(() -> underTest.delete(id))
                 .isInstanceOf(NotFoundException.class)
@@ -162,6 +164,14 @@ class UserServiceTest {
         );
 
         when(userRepository.findById(id)).thenReturn(Optional.of(entity));
+
+        doAnswer(invocation -> {
+            SaveUserRequest req = invocation.getArgument(0);
+            UserEntity ent = invocation.getArgument(1);
+            ent.setEmail(req.email());
+            ent.setUsername(req.username());
+            return null;
+        }).when(mapping).updateEntityFromRequest(any(SaveUserRequest.class), any(UserEntity.class));
 
         UpdateUserResponse result = underTest.update(id, request);
 

@@ -7,11 +7,11 @@ import java.time.LocalDateTime;
 
 @Getter
 public class Transaction{
-    private Long id;
-    private BigDecimal amount;
-    private TransactionType type;
-    private String description;
-    private LocalDateTime time;
+    private final Long id;
+    private final BigDecimal amount;
+    private final TransactionType type;
+    private final String description;
+    private final LocalDateTime time;
 
     private Transaction(Long id, BigDecimal amount, TransactionType type, String description, LocalDateTime time) {
         this.id = id;
@@ -23,10 +23,5 @@ public class Transaction{
 
     public static Transaction create(BigDecimal amount, TransactionType type, String description) {
         return new Transaction(null, amount, type, description, null);
-    }
-
-    public static Transaction rehydrate(Long id, BigDecimal amount, TransactionType type,
-                                        String description, LocalDateTime time) {
-        return new Transaction(id, amount, type, description, time);
     }
 }
