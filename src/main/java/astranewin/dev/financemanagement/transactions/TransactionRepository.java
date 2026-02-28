@@ -47,4 +47,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate
     );
+
+    List<TransactionEntity> findAllByUser_Id(Long user_id);
 }
