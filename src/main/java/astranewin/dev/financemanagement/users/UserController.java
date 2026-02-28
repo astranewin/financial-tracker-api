@@ -47,7 +47,7 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UpdateUserResponse> updateUser(
             @PathVariable Long id,
-            @RequestBody SaveUserRequest saveUserRequest
+            @RequestBody @Valid SaveUserRequest saveUserRequest
     ) {
         UpdateUserResponse userResponse = userService.update(id, saveUserRequest);
         return ResponseEntity
